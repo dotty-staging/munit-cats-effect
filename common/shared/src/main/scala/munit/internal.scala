@@ -32,7 +32,7 @@ private[munit] object NestingChecks {
   //  https://github.com/typelevel/munit-cats-effect/issues/159.
   //
   // This method checks for such a case, and fails the test with an actionable message.
-  def checkNestingIO(fa: IO[_]): IO[Any] = {
+  def checkNestingIO(fa: IO[?]): IO[Any] = {
     def err(msg: String) = IO.raiseError[Any](new Exception(msg))
 
     fa.flatMap {
@@ -56,7 +56,7 @@ private[munit] object NestingChecks {
   }
 
   // same as above, but for SyncIO
-  def checkNestingSyncIO(fa: SyncIO[_]): SyncIO[Any] = {
+  def checkNestingSyncIO(fa: SyncIO[?]): SyncIO[Any] = {
     def err(msg: String) = SyncIO.raiseError[Any](new Exception(msg))
 
     fa.flatMap {
