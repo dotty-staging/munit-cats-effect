@@ -4,6 +4,16 @@ Integration library for [MUnit](https://scalameta.org/munit/) and [cats-effect](
 
 ## Binaries
 
+### For versions `2.0.0-M1` and above:
+
+```scala
+libraryDependencies += "org.typelevel" %%% "munit-cats-effect" % version % "test"
+```
+
+> Please note that only Cats Effect 3 is supported for versions `2.0.0-M1` and above.
+
+### For versions `1.0.7` and below:
+
 Cats Effect 2 integration is provided via:
 
 ```scala
@@ -32,7 +42,7 @@ class ExampleSuite extends CatsEffectSuite {
     IO(42).map(it => assertEquals(it, 42))
   }
 
-  test("alternatively, asertions can be written via assertIO") {
+  test("alternatively, assertions can be written via assertIO") {
     assertIO(IO(42), 42)
   }
 
@@ -50,7 +60,7 @@ class ExampleSuite extends CatsEffectSuite {
 
   import cats.effect.std.Dispatcher
 
-  val dispatcher = ResourceFixture(Dispatcher[IO])
+  val dispatcher = ResourceFixture(Dispatcher.parallel[IO])
 
   dispatcher.test("resources can be lifted to munit fixtures") { dsp =>
     dsp.unsafeRunAndForget(IO(42))
@@ -100,6 +110,7 @@ MUnit supports reusable suite-local fixtures that are instantiated only once for
 
 ```scala
 import cats.effect.{IO, Resource}
+import fs2.io.file.Files
 
 class SuiteLocalExampleSuite extends CatsEffectSuite {
 
@@ -107,8 +118,13 @@ class SuiteLocalExampleSuite extends CatsEffectSuite {
     "my-fixture",
     Resource.make(IO.unit)(_ => IO.unit)
   )
+  
+  val tempFileFixture = ResourceSuiteLocalFixture(
+    "temp-file",
+    Files[IO].tempFile
+  )
 
-  override def munitFixtures = List(myFixture)
+  override def munitFixtures = List(myFixture, tempFileFixture)
 
   test("first test") {
     IO(myFixture()).assertEquals(())
@@ -116,6 +132,12 @@ class SuiteLocalExampleSuite extends CatsEffectSuite {
 
   test("second test") {
     IO(myFixture()).assertEquals(())
+  }
+  
+  test("third test") {
+    IO(tempFileFixture()).flatMap { file =>
+      Files[IO].exists(file).assert
+    }
   }
 
 }
